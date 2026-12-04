@@ -1,0 +1,49 @@
+name: Build Web App to APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Install dependencies and build web app
+        run: |
+          cd "New folder"
+          npm install
+          npm run build
+
+      - name: Add Capacitor and Android platform
+        run: |
+          cd "New folder"
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "AccountManager" "com.example.accountmanager" --web-dir=dist
+          npx cap add android
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd "New folder/android"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: New folder/android/app/build/outputs/apk/debug/app-debug.apk
